@@ -1,0 +1,130 @@
+# NSE Options Algo Bot configuration
+# All values are configurable. Defaults are conservative starting points.
+# IMPORTANT: Run Phase 0 backtest analysis on 2-5 years of data to finalize.
+
+app:
+  mode: paper                 # paper | live
+  live_confirm_token: "YES_I_UNDERSTAND_LIVE_TRADING"
+  timezone: "Asia/Kolkata"
+  log_level: INFO
+
+market:
+  exchange: NSE
+  instruments:
+    indices: ["NIFTY", "BANKNIFTY"]   # best 1-2 selected by backtest
+    stocks: []                        # add liquid F&O stocks after analysis, e.g. ["RELIANCE","HDFCBANK"]
+  product: options_buying_only        # CE/PE buying only
+  trading_hours:
+    start: "09:15"
+    end: "15:30"
+    no_new_entry_after: "15:00"
+    square_off_by: "15:15"
+
+timeframes:
+  entry: "5min"               # 5min or 15min
+  monitor: "1min"
+
+capital:
+  allocated: 100000            # INR - CUSTOM amount (set to any value you want; no bot-enforced minimum)
+  risk_per_trade_pct: 1.0      # % of capital
+  max_loss_per_trade_pct: 1.0  # hard cap
+  daily_max_loss_pct: 2.5      # kill switch
+  daily_profit_lock_pct: 4.0   # stop or reduce size
+  max_trades_per_day: 3
+  max_concurrent_positions: 1
+
+broker:
+  name: paper                  # paper | zerodha | dhan | angelone | groww | indmoney
+  sl_order_type: "SL-M"        # SL-M or SL-L
+  sl_limit_offset_points: 1.0
+  idempotent_orders: true
+  max_order_retries: 2
+
+option_selection:
+  strike: ATM                  # ATM or ITM_1
+  prefer_weekly_expiry: true
+  min_oi: 100000
+  min_volume: 50000
+  max_bid_ask_spread_pct: 1.5
+
+indicators:
+  ema:
+    fast: 9
+    mid: 21
+    slow: 50
+  vwap:
+    enabled: true
+  rsi:
+    period: 14
+    bull_min: 55
+    bull_max: 70
+    bear_min: 30
+    bear_max: 45
+  adx:
+    period: 14
+    min_threshold: 20          # 20-25; backtest to finalize
+  macd:
+    fast: 12
+    slow: 26
+    signal: 9
+  atr:
+    period: 14
+  bollinger:
+    period: 20
+    stddev: 2.0
+  supertrend:
+    period: 10
+    multiplier: 3.0
+  india_vix:
+    enabled: true
+    min: 11
+    max: 28
+  pcr:
+    enabled: false             # optional bias filter
+    bullish_min: 0.8
+    bearish_max: 1.2
+
+strategy:
+  min_confluence: 3            # out of 5 confirmations
+  confirmations:
+    - trend_ema_vwap
+    - momentum_rsi
+    - strength_adx
+    - trigger_macd
+    - breakout_supertrend_bb
+  allow_reentry: false
+  max_time_in_trade_minutes: 45
+
+exit:
+  # SL is % of option premium (primary). Finalized by Phase 0 backtest.
+  sl_type: premium_pct         # premium_pct | atr | points
+  sl_pct: 25.0                 # initial SL % of premium (backtest range 20-30)
+  sl_atr_mult: 1.0
+  # TP
+  min_rr: 1.5
+  tp1_pct: 40.0                # 25-40% premium gain (set >= SL*min_rr; 40% gives RR 1.6 vs 25% SL)
+  tp1_book_pct: 50.0           # book 50% qty at TP1
+  tp2_pct: 50.0                # 40-70% premium gain
+  tp2_book_pct: 50.0           # book 50% of remaining at TP2
+  max_target_pct: 80.0         # optional cap
+  move_sl_to_breakeven_at_tp1: true
+  breakeven_buffer_points: 1.0
+  # Trailing (after TP1)
+  trailing_enabled: true
+  trailing_method: fixed_points # supertrend | atr | swing | fixed_points | fixed_pct
+  trail_step_points: 10.0
+  trail_lock_points: 10.0
+  trail_atr_mult: 1.0
+  trail_pct: 10.0
+  conservative_same_candle: true  # backtest: if SL & TP same candle => SL
+
+backtest:
+  years: 3
+  data_source: csv             # csv | broker
+  csv_path: "data/"
+  include_charges: true
+  slippage_pct: 0.5
+
+alerts:
+  console: true
+  telegram: false
