@@ -105,3 +105,20 @@ python run_live.py --config config/config.yaml
 - This is a reference implementation. The Zerodha adapter is a skeleton and Dhan/Angel/Fyers adapters need to be implemented in `src/broker/`.
 - For real option trading you must map underlying signals to the correct option symbol/strike/expiry and use broker option-chain/LTP feeds.
 - Backtest uses candle-close premium proxy; real option premium behavior differs (IV, theta, spreads). Validate with real option historical data where possible.
+
+## Data sources (GitHub) for backtesting
+Useful GitHub sources for NSE/options data or pipelines (download separately; check license/size):
+- https://github.com/rajmaurya0904/bhav (NSE options backtesting engine + data workflow)
+- https://github.com/QuantDev-stack/OptionVault (large Indian market dataset incl. options)
+- https://github.com/darshkale/nse-options-data-pipeline (NSE options data download/enrichment pipeline)
+- https://github.com/VaibhavYDev/NSE-Options-Backtester
+- https://github.com/vikassharma545/PgcBacktest
+
+## Convert data for this bot
+This bot expects CSV columns: `datetime,open,high,low,close,volume`.
+Use the converter (does not modify input):
+```bash
+python scripts/convert_to_bot_csv.py --input NIFTY.parquet --out data/nifty_5min.csv --timeframe 5min --session-start 09:15 --session-end 15:30
+python run_backtest.py --config config/config.yaml --data data/nifty_5min.csv --symbol NIFTY
+```
+For options-buying accuracy, convert **actual CE/PE option premium candles**, not underlying index candles.
