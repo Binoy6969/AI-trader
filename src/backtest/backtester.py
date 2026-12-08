@@ -31,14 +31,16 @@ def _apply_charges(pnl: float, entry: float, exit_price: float, qty: int, cfg: d
 def run_backtest(cfg: dict, logger, candles_path: str, symbol: str = "SYMBOL") -> dict:
     df = load_candles_csv(candles_path)
     tf = cfg["timeframes"]["entry"]
-    if tf not in ("1min",):
-        # resample if source is 1min
-        try:
+    # resample only when source is finer than target; skip for daily/weekly data
+    try:
+        delta = df["datetime"].diff().dropna().dt.total_seconds().median()
+        tf_seconds = {"1min":60,"3min":180,"5min":300,"15min":900,"30min":1800}.get(tf, 300)
+        if tf not in ("1min",) and delta is not None and delta < tf_seconds:
             df = df.set_index("datetime").resample({"5min":"5min","15min":"15min"}.get(tf, tf)).agg(
                 {"open":"first","high":"max","low":"min","close":"last","volume":"sum"}
             ).dropna().reset_index()
-        except Exception:
-            pass
+    except Exception:
+        pass
     df = add_all_indicators(df, cfg)
 
     rm = RiskManager(cfg)
